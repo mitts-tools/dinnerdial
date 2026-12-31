@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinnerdial: tonight's dinner in 30 seconds</title>
+<style>
+:root{--ink:#1d1a16;--page:#fdf3e7;--line:#e8d3b5;--soft:#6c5a44;--hot:#e8532f;--ok:#2f9e6b;--card:#24302a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Avenir Next","Trebuchet MS","Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;background:var(--page);color:var(--ink);line-height:1.4;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit}
+.wrap{max-width:440px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{font-weight:800;font-size:20px}
+.logo span{color:var(--hot)}
+.lang{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;flex-shrink:0}
+.lang button{border:0;background:transparent;padding:0 10px;min-height:40px;font-size:13px;font-weight:700;cursor:pointer}
+.lang button.on{background:var(--ink);color:#fff}
+.hero{margin:10px 0 4px;font-size:15px;font-weight:600}
+h2{font-size:14px;margin:12px 0 6px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:8px;min-height:46px;font-size:13.5px;font-weight:700;cursor:pointer;padding:4px;line-height:1.15}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:40px;padding:0 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+.chips button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.card{margin-top:14px;background:var(--card);color:#fff;border-radius:18px;padding:16px 14px 12px}
+.kicker{font-size:13px;font-weight:700;opacity:.8}
+.dish{display:flex;align-items:center;gap:10px;margin-top:6px}
+.emo{font-size:44px;line-height:1}
+.head{font-size:24px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.meta span{background:rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+ol{margin:12px 0 0 20px;font-size:14.5px}
+ol li{margin-bottom:4px;overflow-wrap:anywhere}
+.why{margin-top:8px;font-size:13px;opacity:.85;overflow-wrap:anywhere}
+.week{margin-top:10px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.week:empty{display:none}
+.foot{display:flex;justify-content:space-between;font-size:12px;margin-top:10px;opacity:.7;gap:8px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.actions button,.actions a{min-height:50px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);text-align:center;padding:4px 6px}
+.actions .main{background:var(--hot);border-color:var(--hot);color:#fff;font-size:16px}
+.actions .lock{background:var(--ink);border-color:var(--ink);color:#fff;font-size:16px}
+.toast{font-size:13px;font-weight:700;text-align:center;min-height:1.4em;margin-top:6px}
+.pro{margin-top:8px;border-top:2px solid var(--ink);padding-top:14px}
+.pro b{display:block;font-size:17px;margin-bottom:4px}
+.pro p{font-size:14px}
+.pro a{display:inline-block;margin-top:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:8px;font-size:14px}
+.note{margin-top:14px;font-size:12px;color:var(--soft)}
+button:focus-visible,a:focus-visible{outline:3px solid #ff9f7f;outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Dinner<span>dial</span></div>
+    <div class="lang"><button id="lang-en" onclick="setLang('en')">English</button><button id="lang-ja" onclick="setLang('ja')">日本語</button></div>
+  </header>
+  <div class="hero" data-i18n="hero"></div>
+
+  <h2 data-i18n="q1"></h2>
+  <div class="seg" data-group="energy">
+    <button data-v="0" data-i18n="e0"></button><button data-v="1" data-i18n="e1"></button><button data-v="2" data-i18n="e2"></button>
+  </div>
+  <h2 data-i18n="q2"></h2>
+  <div class="seg" data-group="time">
+    <button data-v="5" data-i18n="m5"></button><button data-v="15" data-i18n="m15"></button><button data-v="30" data-i18n="m30"></button>
+  </div>
+  <h2 data-i18n="q3"></h2>
+  <div class="chips" id="chips"></div>
+
+  <div class="card" id="card">
+    <div class="kicker" data-i18n="kicker"></div>
+    <div class="dish"><div class="emo" id="rEmo"></div><div class="head" id="rHead" role="status"></div></div>
+    <div class="meta"><span id="rMin"></span><span id="rUses"></span></div>
+    <ol id="rSteps"></ol>
+    <div class="why" id="rWhy"></div>
+    <div class="week" id="rWeek"></div>
+    <div class="foot"><span id="rCount"></span><span>dinnerdial</span></div>
+  </div>
+
+  <div class="actions">
+    <button id="spin" class="main" data-i18n="spin"></button>
+    <button id="lock" class="lock" data-i18n="lock"></button>
+    <button id="copy" data-i18n="copy"></button>
+    <button id="prompt" data-i18n="prompt"></button>
+    <a id="share" target="_blank" rel="noopener" data-i18n="share" style="grid-column:1/3"></a>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="pro">
+    <b data-i18n="proTitle"></b>
+    <p data-i18n="proBody"></p>
+    <a href="【有料版URL】" target="_blank" rel="noopener" data-i18n="proBtn"></a>
+  </div>
+  <p class="note" data-i18n="note"></p>
+</div>
+
+<script type="application/json" id="i18n">
+{"en":{
+"hero":"Can't decide what's for dinner? Tap your energy, your time and what's in the kitchen. One dinner, decided in 30 seconds.",
+"q1":"1. How much energy do you have?",
+"e0":"Zero<br>(no stove)","e1":"A little<br>(one pan)","e2":"I can cook",
+"q2":"2. How long do you want to spend?",
+"m5":"5 min","m15":"15 min","m30":"30 min",
+"q3":"3. What do you have? (tap all)",
+"kicker":"TONIGHT'S DINNER",
+"minutes":"about {m} min","uses":"{n} things you have",
+"usesNone":"no shopping",
+"why":"Picked because it fits your energy and time and uses: {list}.",
+"whyEasy":"Nothing you tapped fits this energy and time yet, so here's the easiest plate. Try more time or more energy.",
+"whyNone":"Nothing tapped yet, so here's the easiest plate. Tap what you have for better picks.",
+"week":"This week: {list}",
+"count":"{n} of {all} ideas fit",
+"spin":"↻ Spin again","lock":"✓ Lock it in","copy":"Copy","prompt":"Copy AI prompt (7 days)","share":"Share on X",
+"locked":"Locked in. Decision done for tonight!","copied":"Copied","copyFail":"Couldn't copy. Please select and copy by hand.",
+"copyText":"Tonight: {emo} {name} (about {m} min)\n{steps}\nDecided in 30 seconds with Dinnerdial",
+"shareText":"Dinner decided in 30 seconds: {emo} {name}. No more 5pm staring at the fridge.",
+"promptText":"I get tired of deciding what's for dinner. Please plan 7 easy dinners for this week.\n- What I usually have: {have}\n- Energy on weeknights: {energy}\n- Time per dinner: up to {time} minutes\nRules: reuse ingredients across the week, max 5 ingredients per dinner, steps in 3 short lines each, and repeat my favorites if it makes things easier. Finish with a short shopping list of only what I'm missing. These are ideas, not nutrition advice.",
+"lvl0":"very low (no stove, just assemble or microwave)","lvl1":"low (one pan)","lvl2":"OK (I can cook)",
+"proTitle":"Dinnerdial Pro — $3","proBody":"150+ dinners, a 7-day rotation that plans itself, a shopping list of only what's missing, and your own saved favorites.","proBtn":"Get Pro",
+"note":"Meal ideas only, not nutrition or allergy advice. Check ingredients and cook food through. Your taps stay in this browser."
+},
+"ja":{
+"hero":"夕飯が決められない悩みを、3タップで解決。元気・時間・家にあるものを選ぶだけで、今夜の1品が30秒で決まる。",
+"q1":"1. 今日の元気はどれくらい？",
+"e0":"ゼロ<br>（火を使わない）","e1":"少し<br>（フライパン1つ）","e2":"作れる",
+"q2":"2. 何分かけられる？",
+"m5":"5分","m15":"15分","m30":"30分",
+"q3":"3. 家にあるものは？（全部タップ）",
+"kicker":"今夜の夕飯",
+"minutes":"約{m}分","uses":"家にあるもの{n}つ",
+"usesNone":"買い物なし",
+"why":"元気と時間に合っていて、{list}を使えるので選びました。",
+"whyEasy":"選んだものでは、この元気と時間に合う案がまだないので、いちばん楽な1皿です。時間か元気を上げてみてください。",
+"whyNone":"まだ何も選ばれていないので、いちばん楽な1皿です。家にあるものを選ぶと、もっと合う案が出ます。",
+"week":"今週：{list}",
+"count":"{all}案のうち{n}案が合う",
+"spin":"↻ もう一回","lock":"✓ これに決定","copy":"コピー","prompt":"AIに貼る指示文（7日分）","share":"Xでシェア",
+"locked":"決定！今夜の「何にしよう」はおしまい","copied":"コピーしました","copyFail":"コピーできませんでした。手で選んでコピーしてください。",
+"copyText":"今夜：{emo} {name}（約{m}分）\n{steps}\nDinnerdialで30秒で決めました",
+"shareText":"夕飯が30秒で決まった：{emo} {name}。夕方に冷蔵庫の前で固まらなくていい。",
+"promptText":"毎日の夕飯を決めるのに疲れています。今週の簡単な夕飯を7日分考えてください。\n- 家によくあるもの：{have}\n- 平日の元気：{energy}\n- 1回にかけられる時間：{time}分まで\n条件：材料を週の中で使い回す、1品の材料は5つまで、作り方は各3行まで、楽になるなら同じメニューの繰り返しもOK。最後に、足りないものだけの短い買い物リストをつけてください。栄養指導ではなく、あくまでアイデアとしてお願いします。",
+"lvl0":"とても低い（火を使わず、のせるだけ・レンジだけ）","lvl1":"低い（フライパン1つ）","lvl2":"ふつう（料理できる）",
+"proTitle":"Dinnerdial Pro — $3","proBody":"150品以上、自動でできる7日間のローテーション、足りないものだけの買い物リスト、お気に入りの保存つき。","proBtn":"Proを見る",
+"note":"献立のアイデアです。栄養やアレルギーの助言ではありません。材料を確かめ、しっかり加熱してください。選んだ内容はこのブラウザの中だけに保存されます。"
+}}
+</script>
+
+<script>
+var DICT = JSON.parse(document.getElementById('i18n').textContent);
+var LANG = 'en';
+var ING = {
+  eggs:{en:'Eggs',ja:'卵',e:'🥚'}, rice:{en:'Rice',ja:'ごはん',e:'🍚'}, pasta:{en:'Pasta',ja:'パスタ',e:'🍝'},
+  bread:{en:'Bread',ja:'パン',e:'🍞'}, tortillas:{en:'Tortillas',ja:'トルティーヤ',e:'🫓'}, beans:{en:'Canned beans',ja:'豆の缶詰',e:'🫘'},
+  chicken:{en:'Chicken',ja:'鶏肉',e:'🍗'}, mince:{en:'Ground meat',ja:'ひき肉',e:'🥩'}, tuna:{en:'Canned tuna',ja:'ツナ缶',e:'🐟'},
+  cheese:{en:'Cheese',ja:'チーズ',e:'🧀'}, veg:{en:'Frozen veg',ja:'冷凍野菜',e:'🥦'}, potato:{en:'Potatoes',ja:'じゃがいも',e:'🥔'}
+};
+var ING_KEYS = Object.keys(ING);
+// e: 0 = no stove, 1 = one pan / microwave, 2 = real cooking. m: minutes.
+var MEALS = [
+ {id:'toast',e:0,m:3,emo:'🍞',need:[],en:['Toast plate','Toast whatever bread you have.','Add any spread, fruit or cheese you can find.','Eat. That counts as dinner tonight.'],ja:['トーストプレート','あるパンを焼く。','ジャム・果物・チーズなど、あるものをのせる。','食べる。今夜はこれで夕飯です。']},
+ {id:'snack',e:0,m:4,emo:'🧀',need:['cheese','bread'],en:['Snack plate dinner','Slice cheese and bread.','Add anything crunchy or fresh you have.','Arrange on one plate and sit down.'],ja:['おつまみプレート','チーズとパンを切る。','カリッとしたもの・生で食べられるものを足す。','1枚の皿に並べて座って食べる。']},
+ {id:'tunatoast',e:0,m:4,emo:'🐟',need:['tuna','bread'],en:['Tuna on toast','Drain the tuna, mix with a little mayo or oil.','Toast the bread.','Pile it on, add pepper.'],ja:['ツナトースト','ツナの油を切り、マヨか油を少し混ぜる。','パンを焼く。','ツナをのせ、こしょうをふる。']},
+ {id:'beanbowl0',e:0,m:5,emo:'🫘',need:['beans','cheese'],en:['Microwave bean & cheese bowl','Rinse the beans and put them in a bowl.','Top with cheese, microwave 2 min.','Add salt, pepper or hot sauce.'],ja:['レンジ豆チーズボウル','豆を洗って器に入れる。','チーズをのせてレンジで2分。','塩こしょうやホットソースで味をととのえる。']},
+ {id:'quesadilla',e:1,m:8,emo:'🫓',need:['tortillas','cheese'],en:['Cheese quesadilla','Put cheese on half a tortilla, fold.','Cook in a dry pan 2 min per side.','Cut into triangles.'],ja:['チーズケサディーヤ','トルティーヤの半分にチーズをのせて折る。','油なしのフライパンで片面2分ずつ焼く。','三角に切る。']},
+ {id:'burrito',e:1,m:8,emo:'🌯',need:['tortillas','beans','cheese'],en:['Bean & cheese burrito','Warm the beans with salt in a pan.','Add to a tortilla with cheese.','Roll up and toast it seam-side down.'],ja:['豆とチーズのブリトー','豆を塩と一緒にフライパンで温める。','トルティーヤに豆とチーズをのせる。','巻いて、閉じ目を下にして焼く。']},
+ {id:'eggtoast',e:1,m:7,emo:'🍳',need:['eggs','bread'],en:['Scrambled eggs on toast','Whisk 2–3 eggs with salt.','Cook low and slow, stirring.','Pile onto toast.'],ja:['スクランブルエッグトースト','卵2〜3個を塩と混ぜる。','弱火で混ぜながら焼く。','トーストにのせる。']},
+ {id:'eggsand',e:1,m:8,emo:'🥪',need:['eggs','bread','cheese'],en:['Egg & cheese sandwich','Fry an egg, break the yolk.','Put cheese on top to melt.','Put it between toast.'],ja:['卵とチーズのサンド','卵を焼き、黄身をつぶす。','チーズをのせて溶かす。','トーストではさむ。']},
+ {id:'grilled',e:1,m:8,emo:'🧀',need:['bread','cheese'],en:['Grilled cheese','Cheese between two slices of bread.','Butter or oil the outside.','Cook 3 min per side until golden.'],ja:['グリルドチーズ','パン2枚でチーズをはさむ。','外側にバターか油を塗る。','きつね色になるまで片面3分ずつ焼く。']},
+ {id:'tunamelt',e:1,m:10,emo:'🥪',need:['tuna','bread','cheese'],en:['Tuna melt','Mix tuna with a little mayo.','Spread on bread, top with cheese.','Toast or pan-fry until melted.'],ja:['ツナメルト','ツナにマヨを少し混ぜる。','パンに塗り、チーズをのせる。','溶けるまでトースターかフライパンで焼く。']},
+ {id:'friedrice',e:1,m:10,emo:'🍚',need:['eggs','rice'],en:['Egg fried rice','Scramble 2 eggs in a hot pan, set aside.','Fry the rice until hot, add soy sauce or salt.','Mix the eggs back in.'],ja:['卵チャーハン','熱いフライパンで卵2個を炒めて取り出す。','ごはんを炒め、しょうゆか塩で味をつける。','卵を戻して混ぜる。']},
+ {id:'omelette',e:1,m:10,emo:'🥚',need:['eggs','veg'],en:['Veggie omelette','Microwave a handful of frozen veg 1 min.','Pour 3 whisked eggs into a pan, add the veg.','Fold when almost set.'],ja:['野菜オムレツ','冷凍野菜ひとつかみをレンジで1分。','溶き卵3個をフライパンに入れ、野菜をのせる。','ほぼ固まったら折りたたむ。']},
+ {id:'beanrice',e:1,m:10,emo:'🍛',need:['rice','beans'],en:['Bean & rice bowl','Heat the rice.','Warm the beans with salt and any spice.','Pile beans on rice, add sauce.'],ja:['豆ごはんボウル','ごはんを温める。','豆を塩と好きなスパイスで温める。','ごはんにのせ、ソースをかける。']},
+ {id:'potato',e:1,m:12,emo:'🥔',need:['potato','cheese'],en:['Microwave cheesy potato','Poke a potato, microwave 7–9 min, turning once.','Split it open, add salt.','Top with cheese and microwave 30 sec.'],ja:['レンジでチーズポテト','じゃがいもに穴をあけ、途中で返してレンジで7〜9分。','割って塩をふる。','チーズをのせてレンジで30秒。']},
+ {id:'loaded',e:1,m:12,emo:'🥔',need:['potato','beans','cheese'],en:['Loaded bean potato','Microwave a potato 7–9 min.','Warm the beans.','Split the potato, pile on beans and cheese.'],ja:['豆のせポテト','じゃがいもをレンジで7〜9分。','豆を温める。','じゃがいもを割り、豆とチーズをのせる。']},
+ {id:'cheesepasta',e:1,m:15,emo:'🍝',need:['pasta','cheese'],en:['Butter & cheese pasta','Boil pasta in salted water.','Keep a splash of the water, drain.','Toss with butter or oil, cheese and pepper.'],ja:['バターチーズパスタ','塩を入れた湯でパスタをゆでる。','ゆで汁を少し残して湯を切る。','バターか油、チーズ、こしょうであえる。']},
+ {id:'tunapasta',e:1,m:15,emo:'🍝',need:['pasta','tuna'],en:['Tuna pasta','Boil pasta.','Drain, toss with tuna and a little oil.','Add pepper, lemon or chili if you have it.'],ja:['ツナパスタ','パスタをゆでる。','湯を切り、ツナと油少しであえる。','あればこしょう・レモン・唐辛子を足す。']},
+ {id:'vegpasta',e:1,m:15,emo:'🥦',need:['pasta','veg','cheese'],en:['Veggie pasta','Boil pasta; add frozen veg for the last 3 min.','Drain together.','Toss with cheese, oil and salt.'],ja:['野菜パスタ','パスタをゆで、最後の3分で冷凍野菜も入れる。','一緒に湯を切る。','チーズ・油・塩であえる。']},
+ {id:'kibble',e:1,m:15,emo:'🥩',need:['mince','rice'],en:['Beef & rice bowl','Brown the ground meat with salt.','Heat the rice.','Meat on rice. Add any sauce or veg.'],ja:['ひき肉ごはん','ひき肉を塩で炒める。','ごはんを温める。','ごはんにのせる。ソースや野菜はお好みで。']},
+ {id:'chxbowl',e:2,m:25,emo:'🍗',need:['chicken','rice','veg'],en:['Chicken & veg rice bowl','Cut chicken small, cook with salt until no pink.','Add frozen veg for 3 min.','Serve over rice with soy sauce.'],ja:['鶏と野菜のごはんボウル','鶏肉を小さく切り、塩で中まで火を通す。','冷凍野菜を入れて3分。','ごはんにのせ、しょうゆをかける。']},
+ {id:'chxtacos',e:2,m:20,emo:'🌮',need:['chicken','tortillas'],en:['Chicken tacos','Slice chicken thin, cook with salt and spice.','Warm the tortillas.','Fill and add anything fresh.'],ja:['チキンタコス','鶏肉を薄く切り、塩とスパイスで中まで焼く。','トルティーヤを温める。','具をのせ、生野菜などを足す。']},
+ {id:'tacos',e:2,m:20,emo:'🌮',need:['mince','tortillas','cheese'],en:['Ground meat tacos','Brown the meat with salt and spice.','Warm the tortillas.','Fill, top with cheese.'],ja:['ひき肉タコス','ひき肉を塩とスパイスで炒める。','トルティーヤを温める。','具をのせ、チーズをかける。']},
+ {id:'bolo',e:2,m:25,emo:'🍝',need:['pasta','mince'],en:['Quick meat-sauce pasta','Boil pasta.','Brown the meat, add any tomato or ketchup and a splash of pasta water.','Toss together.'],ja:['かんたんミートソース','パスタをゆでる。','ひき肉を炒め、トマトかケチャップとゆで汁少しを入れる。','パスタとあえる。']},
+ {id:'chxfried',e:2,m:20,emo:'🍚',need:['chicken','rice','eggs'],en:['Chicken fried rice','Cook small chicken pieces until no pink.','Push aside, scramble 2 eggs.','Add rice and soy sauce, fry 3 min.'],ja:['鶏チャーハン','小さく切った鶏肉に中まで火を通す。','端に寄せ、卵2個を炒める。','ごはんとしょうゆを入れて3分炒める。']},
+ {id:'frittata',e:2,m:30,emo:'🥘',need:['eggs','potato','cheese'],en:['Potato & cheese frittata','Microwave diced potato 4 min, then brown in a pan.','Pour over 4 whisked eggs with cheese.','Cover on low 8–10 min until set.'],ja:['じゃがいもチーズのフリッタータ','角切りのじゃがいもをレンジで4分、フライパンで焼き色をつける。','チーズを混ぜた溶き卵4個を流す。','ふたをして弱火で8〜10分、固まるまで。']},
+ {id:'traybake',e:2,m:30,emo:'🍗',need:['chicken','potato'],en:['One-tray chicken & potatoes','Cut potatoes small; oil and salt them with the chicken.','Spread on one tray.','Bake at 220°C / 425°F for 25 min, until cooked through.'],ja:['天板1枚のチキンとポテト','じゃがいもを小さく切り、鶏肉と一緒に油と塩をまぶす。','天板1枚に広げる。','220℃で25分、中まで火が通るまで焼く。']}
+];
+var state = {energy:'1', time:'15', have:['eggs','rice','veg','cheese','tortillas'], idx:0, hist:[]};
+var cands = [], cur = null, toastTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function t(k){ var d = DICT[LANG] || DICT.en; return d[k] != null ? d[k] : (DICT.en[k] || k); }
+function fmt(s, o){ return s.replace(/\{(\w+)\}/g, function(m, k){ return o[k] != null ? o[k] : m; }); }
+function save(){ try{ localStorage.setItem('dinnerdial', JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var v = JSON.parse(localStorage.getItem('dinnerdial') || 'null');
+    if (!v) return;
+    if (['0','1','2'].indexOf(v.energy) >= 0) state.energy = v.energy;
+    if (['5','15','30'].indexOf(v.time) >= 0) state.time = v.time;
+    if (Array.isArray(v.have)) state.have = v.have.filter(function(k){ return ING_KEYS.indexOf(k) >= 0; });
+    if (Array.isArray(v.hist)) state.hist = v.hist.filter(function(h){ return h && typeof h.id === 'string' && typeof h.d === 'string'; }).slice(-14);
+  }catch(e){}
+}
+function meal(id){ for (var i = 0; i < MEALS.length; i++) if (MEALS[i].id === id) return MEALS[i]; return null; }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function recentIds(n){ return state.hist.slice(-n).map(function(h){ return h.id; }); }
+
+function pick(){
+  var e = +state.energy, m = +state.time, have = state.have, recent = recentIds(3);
+  cands = MEALS.filter(function(x){
+    return x.e <= e && x.m <= m && x.need.every(function(k){ return have.indexOf(k) >= 0; });
+  });
+  // More of your ingredients first; recent dinners go to the back.
+  cands.sort(function(a, b){
+    var ra = recent.indexOf(a.id) >= 0 ? 1 : 0, rb = recent.indexOf(b.id) >= 0 ? 1 : 0;
+    if (ra !== rb) return ra - rb;
+    if (b.need.length !== a.need.length) return b.need.length - a.need.length;
+    return b.e - a.e;
+  });
+  if (!cands.length) cands = [MEALS[0]];
+  if (state.idx >= cands.length) state.idx = 0;
+  cur = cands[state.idx];
+}
+
+function render(){
+  pick();
+  var x = cur, L = x[LANG] || x.en;
+  $('rEmo').textContent = x.emo;
+  $('rHead').textContent = L[0];
+  $('rMin').textContent = fmt(t('minutes'), {m:x.m});
+  $('rUses').textContent = x.need.length ? fmt(t('uses'), {n:x.need.length}) : t('usesNone');
+  var ol = $('rSteps'); ol.innerHTML = '';
+  L.slice(1).forEach(function(s){ var li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
+  $('rWhy').textContent = x.need.length
+    ? fmt(t('why'), {list: x.need.map(function(k){ return ING[k][LANG] || ING[k].en; }).join(LANG === 'ja' ? '・' : ', ')})
+    : (state.have.length ? t('whyEasy') : t('whyNone'));
+  var wk = state.hist.slice(-7).map(function(h){ var mm = meal(h.id); return mm ? mm.emo : ''; }).join(' ');
+  $('rWeek').textContent = wk.trim() ? fmt(t('week'), {list: wk}) : '';
+  $('rCount').textContent = fmt(t('count'), {n: cands.length, all: MEALS.length});
+  $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(fmt(t('shareText'), {emo:x.emo, name:L[0]}) + (/^https?:$/.test(location.protocol) ? ' ' + location.href : ''));
+}
+
+function paint(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ el.innerHTML = t(el.getAttribute('data-i18n')); });
+  $('lang-en').classList.toggle('on', LANG === 'en');
+  $('lang-ja').classList.toggle('on', LANG === 'ja');
+  document.querySelectorAll('.seg').forEach(function(g){
+    var k = g.getAttribute('data-group');
+    g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === state[k]); });
+  });
+  var box = $('chips'); box.innerHTML = '';
+  ING_KEYS.forEach(function(k){
+    var b = document.createElement('button');
+    b.textContent = ING[k].e + ' ' + (ING[k][LANG] || ING[k].en);
+    b.className = state.have.indexOf(k) >= 0 ? 'on' : '';
+    b.setAttribute('aria-pressed', state.have.indexOf(k) >= 0 ? 'true' : 'false');
+    b.onclick = function(){
+      var i = state.have.indexOf(k);
+      if (i >= 0) state.have.splice(i, 1); else state.have.push(k);
+      state.idx = 0; save(); paint();
+    };
+    box.appendChild(b);
+  });
+  render();
+}
+function setLang(l){ LANG = l; try{ localStorage.setItem('dinnerdial-lang', l); }catch(e){} paint(); }
+function toast(k){ $('toast').textContent = t(k); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ $('toast').textContent = ''; }, 2200); }
+function copy(text){
+  function fallback(){
+    try{
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta);
+      toast(ok ? 'copied' : 'copyFail');
+    }catch(e){ toast('copyFail'); }
+  }
+  try{
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ toast('copied'); }, fallback);
+    else fallback();
+  }catch(e){ fallback(); }
+}
+
+document.querySelectorAll('.seg').forEach(function(g){
+  var k = g.getAttribute('data-group');
+  g.querySelectorAll('button').forEach(function(b){
+    b.onclick = function(){ state[k] = b.getAttribute('data-v'); state.idx = 0; save(); paint(); };
+  });
+});
+$('spin').onclick = function(){ state.idx = (state.idx + 1) % Math.max(cands.length, 1); save(); render(); };
+$('lock').onclick = function(){
+  var d = today();
+  state.hist = state.hist.filter(function(h){ return h.d !== d; });
+  state.hist.push({id: cur.id, d: d});
+  state.hist = state.hist.slice(-14);
+  save(); render(); toast('locked');
+};
+$('copy').onclick = function(){
+  var L = cur[LANG] || cur.en;
+  copy(fmt(t('copyText'), {emo:cur.emo, name:L[0], m:cur.m, steps: L.slice(1).map(function(s, i){ return (i + 1) + '. ' + s; }).join('\n')}));
+};
+$('prompt').onclick = function(){
+  var have = state.have.map(function(k){ return ING[k][LANG] || ING[k].en; }).join(LANG === 'ja' ? '、' : ', ') || '-';
+  copy(fmt(t('promptText'), {have: have, energy: ({'0':t('lvl0'),'1':t('lvl1'),'2':t('lvl2')})[state.energy], time: state.time}));
+};
+
+(function init(){
+  var saved = null;
+  try{ saved = localStorage.getItem('dinnerdial-lang'); }catch(e){}
+  LANG = saved === 'ja' || saved === 'en' ? saved : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+  load(); paint();
+  var proA = document.querySelector('.pro a'); if (proA.getAttribute('href').charAt(0) === '【') proA.parentNode.style.display = 'none';
+})();
+</script>
+</body>
+</html>
